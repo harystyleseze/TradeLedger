@@ -252,8 +252,6 @@ Tests run without a database — the scoring engine is pure functions.
 
 Deployed to Render using the included `render.yaml` Blueprint. One web service hosts both the API and the React frontend; a managed PostgreSQL database is provisioned alongside it.
 
-Full step-by-step guide: [`docs/training/deployment.md`](docs/training/deployment.md)
-
 **Quick deploy:**
 1. Push to GitHub
 2. Render → New → Blueprint → connect repo → Apply
