@@ -227,8 +227,6 @@ Nomba white-label balance sheet facility (₦500M–₦1B initial book). CBN Uni
 
 ## The Ask
 
-**For the hackathon:** Grand Prize ($4,000) + Nomba Developer Partner Program + direct engineering feedback from Nomba's core API team.
-
 **Post-hackathon:** A Nomba partnership to pilot TradeLedger with 500 live merchants on real mandate rails. Series seed financing at demonstrated <6% loss rate and 500+ merchant scale.
 
 **Acquisition angle:** Nomba has the merchant data (600K), the mandate API (on-demand debit), and a publicly stated gap (20K/600K). TradeLedger is the productized scoring and lending layer. An acqui-hire costs less than building the scoring engine internally — and it arrives with 15 passing tests, a working codebase, a deployed product, and a filing timeline already underway.
