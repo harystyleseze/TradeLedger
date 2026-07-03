@@ -6,7 +6,10 @@ async function getToken() {
 
   const res = await fetch(`${process.env.NOMBA_BASE_URL}/auth/token/issue`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      accountId: process.env.NOMBA_ACCOUNT_ID,
+    },
     body: JSON.stringify({
       grant_type: "client_credentials",
       client_id: process.env.NOMBA_CLIENT_ID,

@@ -1,10 +1,10 @@
 import { RadialBarChart, RadialBar, PolarAngleAxis } from "recharts";
 
-export default function ScoreCard({ score, scoreColor, ringColor }) {
+export default function ScoreCard({ score, scoreColor }) {
   const data = [{ value: score }];
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-6 flex items-center gap-6">
+    <div className="bg-white border border-rule rounded-2xl p-6 flex items-center gap-6">
       <div className="relative">
         <RadialBarChart
           width={120} height={120}
@@ -22,13 +22,13 @@ export default function ScoreCard({ score, scoreColor, ringColor }) {
           />
         </RadialBarChart>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`text-2xl font-bold ${scoreColor}`}>{score}</span>
+          <span className={`font-display text-2xl font-bold tnum ${scoreColor}`}>{score}</span>
         </div>
       </div>
       <div>
-        <p className="text-sm text-gray-500">Credit Score</p>
-        <p className={`text-xl font-bold ${scoreColor}`}>
-          {score >= 70 ? "Excellent" : score >= 40 ? "Eligible" : "Not Eligible"}
+        <p className="text-sm text-gray-500">Credit score</p>
+        <p className={`font-display text-xl font-bold ${scoreColor}`}>
+          {score >= 70 ? "Excellent" : score >= 40 ? "Eligible" : "Not eligible"}
         </p>
         <p className="text-sm text-gray-400 mt-1">
           {score >= 40

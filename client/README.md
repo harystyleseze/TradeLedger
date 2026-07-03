@@ -23,10 +23,11 @@ In production, the Express API server builds and serves this application as stat
 
 | Route | Component | Description |
 |---|---|---|
-| `/` | `Onboard` | Merchant registration form — submits to `POST /merchants`, navigates to dashboard on success |
+| `/` | `Landing` | Marketing landing page — hero with live ledger card, stats, how-it-works, advance tiers |
+| `/onboard` | `Onboard` | Merchant registration form — submits to `POST /merchants`, navigates to dashboard on success |
 | `/dashboard/:merchantId` | `Dashboard` | Credit score display, advance offer or repayment tracker, score breakdown, buyer ledger |
 | `/consent` | `Consent` | Mandate authorization — opens Nomba consent URL, polls `GET /advances/:id` until `status: "active"` |
-| `/admin` | `Admin` | Lender portfolio view — all advances, total disbursed, balance outstanding, reconciliation trigger |
+| `/admin` | `Admin` | Lender portfolio view — stat cards, all advances, reconciliation trigger |
 | `*` | redirect | Unknown paths redirect to `/` |
 
 ---

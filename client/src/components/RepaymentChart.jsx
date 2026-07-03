@@ -28,11 +28,11 @@ export default function RepaymentChart({ advance }) {
   };
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-6 space-y-4">
+    <div className="bg-white border border-rule rounded-2xl p-6 space-y-4">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm text-gray-500">Active Advance</p>
-          <p className="text-2xl font-bold">{formatNaira(advance.amount)}</p>
+          <p className="text-sm text-gray-500">Active advance</p>
+          <p className="font-display text-2xl font-bold text-ink tnum">{formatNaira(advance.amount)}</p>
         </div>
         <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[advance.status] ?? "bg-gray-100 text-gray-500"}`}>
           {advance.status.replace("_", " ")}
@@ -41,7 +41,7 @@ export default function RepaymentChart({ advance }) {
 
       {/* Progress bar */}
       <div>
-        <div className="flex justify-between text-sm text-gray-500 mb-1">
+        <div className="flex justify-between text-sm text-gray-500 mb-1 tnum">
           <span>Repaid: {formatNaira(totalRepaid)}</span>
           <span>Remaining: {formatNaira(advance.balance)}</span>
         </div>

@@ -36,9 +36,9 @@ export default function BuyerLedger({ merchantId, initialBuyers = [] }) {
   }
 
   return (
-    <div className="bg-white border border-gray-100 rounded-2xl p-6 space-y-5">
+    <div className="bg-white border border-rule rounded-2xl p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-gray-800">Buyer Payment Accounts</h3>
+        <h3 className="font-display font-semibold text-ink">Buyer payment accounts</h3>
         <span className="text-xs text-gray-400">
           {buyers.length} {buyers.length === 1 ? "buyer" : "buyers"}
         </span>
@@ -51,15 +51,15 @@ export default function BuyerLedger({ merchantId, initialBuyers = [] }) {
           value={buyerName}
           onChange={(e) => setBuyerName(e.target.value)}
           placeholder="Buyer name (e.g. Kafilat Stores)"
-          className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+          className="flex-1 border border-rule rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-leaf"
           disabled={adding}
         />
         <button
           type="submit"
           disabled={adding || !buyerName.trim()}
-          className="bg-green-600 hover:bg-green-700 disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
+          className="bg-ink hover:bg-green-900 disabled:bg-gray-300 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors"
         >
-          {adding ? "Creating…" : "Add Buyer"}
+          {adding ? "Creating…" : "Add buyer"}
         </button>
       </form>
       {error && <p className="text-red-500 text-xs">{error}</p>}

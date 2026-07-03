@@ -3,20 +3,26 @@ import db from "../../db/prisma.js";
 export async function virtualAccountFunded(event) {
   const { accountId, amountReceived, amountExpected, senderName, senderAccountNumber, timeCreated } = event.data;
 
-  const nombaVirtualAccountId = accountId ?? event.data.id;
+  // Nomba identifies the VA by the accountRef we set at creation; fall back to
+  // the NUBAN itself if the payload carries only the account number.
+  const nombaVirtualAccountId = accountId ?? event.data.accountRef ?? event.data.id;
+  const nubanNumber = event.data.accountNumber ?? event.data.bankAccountNumber;
 
-  if (!nombaVirtualAccountId) return;
+  if (!nombaVirtualAccountId && !nubanNumber) return;
 
-  const buyerAccount = await db.buyerAccount.findUnique({
-    where: { nombaVirtualAccountId },
-  });
+  let buyerAccount = nombaVirtualAccountId
+    ? await db.buyerAccount.findUnique({ where: { nombaVirtualAccountId } })
+    : null;
+  if (!buyerAccount && nubanNumber) {
+    buyerAccount = await db.buyerAccount.findFirst({ where: { accountNumber: nubanNumber } });
+  }
 
   if (!buyerAccount) {
     // Payment arrived at a NUBAN not managed by TradeLedger — record for audit
     try {
       await db.unmatchedPayment.create({
         data: {
-          nombaAccountId: nombaVirtualAccountId,
+          nombaAccountId: nombaVirtualAccountId ?? nubanNumber,
           amount: amountReceived,
           senderName: senderName ?? null,
           senderAccount: senderAccountNumber ?? null,

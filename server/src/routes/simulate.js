@@ -4,6 +4,7 @@ import { paymentSuccess } from "../webhooks/events/paymentSuccess.js";
 import { mandateDebitSuccess } from "../webhooks/events/mandateDebitSuccess.js";
 import { paymentFailed } from "../webhooks/events/paymentFailed.js";
 import { recurringChargeFailed } from "../webhooks/events/recurringChargeFailed.js";
+import { transferSuccess } from "../webhooks/events/transferSuccess.js";
 
 const router = Router();
 
@@ -67,6 +68,22 @@ if (process.env.NODE_ENV !== "production") {
     };
     await mandateDebitSuccess(event);
     res.json({ ok: true, simulated: "mandate.debit_success", event });
+  });
+
+  // POST /simulate/transfer-success — fire a synthetic transfer.success event
+  // Confirms a pending disbursement (locally, where real Nomba webhooks can't reach)
+  router.post("/transfer-success", async (req, res) => {
+    const { merchantTxRef } = req.body;
+    if (!merchantTxRef) {
+      return res.status(400).json({ error: "merchantTxRef is required" });
+    }
+    const event = {
+      requestId: `sim_ts_${Date.now()}`,
+      event: "transfer.success",
+      data: { merchantTxRef },
+    };
+    await transferSuccess(event);
+    res.json({ ok: true, simulated: "transfer.success", event });
   });
 
   // POST /simulate/payment-failed — fire a synthetic payment_failure event

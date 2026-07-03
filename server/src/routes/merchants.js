@@ -18,7 +18,8 @@ router.post("/", async (req, res) => {
   let accountName;
   try {
     accountName = await lookupBank(bankCode, accountNumber);
-  } catch {
+  } catch (e) {
+    console.error(JSON.stringify({ type: "bank_lookup_error", bankCode, error: e.message }));
     return res.status(422).json({ error: "Bank account could not be verified" });
   }
 
@@ -30,16 +31,24 @@ router.post("/", async (req, res) => {
   });
 
   // 3. Pull 90-day transaction history from Nomba
-  const transactions = await getMerchantHistory();
+  let transactions;
+  try {
+    transactions = await getMerchantHistory();
+  } catch (e) {
+    console.error(JSON.stringify({ type: "history_fetch_error", merchantId: merchant.id, error: e.message }));
+    return res.status(502).json({ error: "Could not fetch transaction history from Nomba. Try again shortly." });
+  }
 
   // 4. Score with DVA enrichment if buyer payment data exists
   const scoreResult = await scoreMerchantFull(merchant.id, transactions);
 
   // 5. Compute last 7 days revenue for advance sizing
   const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  const weekRevenue = transactions
-    .filter((t) => t.status === "success" && new Date(t.timeCreated) >= cutoff)
-    .reduce((sum, t) => sum + t.amount, 0);
+  const weekRevenue = Math.round(
+    transactions
+      .filter((t) => t.status === "success" && new Date(t.timeCreated) >= cutoff)
+      .reduce((sum, t) => sum + t.amount, 0)
+  );
 
   const hasCheckout = await db.checkoutPayment.count({ where: { merchantId: merchant.id } }).then((n) => n > 0);
   const advanceOffer = calculateAdvance(scoreResult.score, weekRevenue, scoreResult.activeBuyerCount ?? 0, hasCheckout);

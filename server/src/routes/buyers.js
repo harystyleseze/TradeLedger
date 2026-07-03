@@ -26,9 +26,12 @@ router.post("/accounts", async (req, res) => {
     return res.status(502).json({ error: "Failed to create virtual account with Nomba" });
   }
 
-  const nombaVirtualAccountId = vaData.accountId ?? vaData.id;
-  if (!nombaVirtualAccountId) {
-    return res.status(502).json({ error: "Nomba did not return a virtual account ID" });
+  // Nomba's VA response identifies the account by our accountRef and the
+  // issued NUBAN (bankAccountNumber) — there is no separate accountId field.
+  const nombaVirtualAccountId = vaData.accountRef ?? vaData.accountId ?? vaData.id ?? accountRef;
+  const nubanNumber = vaData.bankAccountNumber ?? vaData.accountNumber;
+  if (!nubanNumber) {
+    return res.status(502).json({ error: "Nomba did not return an account number" });
   }
 
   const buyerAccount = await db.buyerAccount.create({
@@ -36,7 +39,7 @@ router.post("/accounts", async (req, res) => {
       merchantId,
       nombaVirtualAccountId,
       customerReference: buyerName,
-      accountNumber: vaData.accountNumber,
+      accountNumber: nubanNumber,
       bankCode: vaData.bankCode ?? "",
       defaultAmountExpected: defaultAmountExpected ?? null,
     },
@@ -46,6 +49,7 @@ router.post("/accounts", async (req, res) => {
     buyerAccountId: buyerAccount.id,
     buyerName,
     accountNumber: buyerAccount.accountNumber,
+    bankName: vaData.bankName ?? null,
     bankCode: buyerAccount.bankCode,
     nombaVirtualAccountId,
     defaultAmountExpected: buyerAccount.defaultAmountExpected ?? null,

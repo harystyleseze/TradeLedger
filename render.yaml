@@ -9,7 +9,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: NOMBA_BASE_URL
-        value: https://sandbox.api.nomba.com/v1
+        value: https://sandbox.nomba.com/v1
       - key: NOMBA_CLIENT_ID
         sync: false
       - key: NOMBA_CLIENT_SECRET
@@ -17,6 +17,8 @@ services:
       - key: NOMBA_ACCOUNT_ID
         sync: false
       - key: NOMBA_WEBHOOK_SECRET
+        sync: false
+      - key: NOMBA_SUB_ACCOUNT_ID
         sync: false
       - key: DATABASE_URL
         fromDatabase:

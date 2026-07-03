@@ -8,22 +8,47 @@ export function subDays(d, n) {
   return new Date(d.getTime() - n * 24 * 60 * 60 * 1000);
 }
 
+// Nomba returns amount as a string and status in UPPERCASE ("SUCCESS").
+// Normalize here at the integration boundary so the scoring engine always
+// sees numeric amounts and lowercase status values. Records with unparseable
+// amounts (the sandbox contains literal "undefined") are dropped.
+function normalize(t) {
+  const amount = Number(t.amount);
+  if (!Number.isFinite(amount)) return null;
+  return {
+    ...t,
+    amount,
+    status: String(t.status ?? "").toLowerCase(),
+  };
+}
+
 export async function fetchTransactions(dateFrom, dateTo) {
+  // GET /transactions/accounts — cursor-paginated. The endpoint ignores
+  // dateFrom/dateTo query params, so the date range is filtered client-side
+  // on timeCreated.
   const all = [];
-  let page = 1;
+  let cursor = null;
 
   while (true) {
-    const res = await nombaRequest(
-      "GET",
-      `/transactions?dateFrom=${dateFrom}&dateTo=${dateTo}&page=${page}`
-    );
-    const batch = res.data?.transactions ?? [];
+    const qs = new URLSearchParams({ limit: "200" });
+    if (cursor) qs.set("cursor", cursor);
+    const res = await nombaRequest("GET", `/transactions/accounts?${qs.toString()}`);
+    const batch = res.data?.results ?? [];
     all.push(...batch);
-    if (batch.length === 0 || !res.data?.nextPage) break;
-    page++;
+    cursor = res.data?.cursor ?? null;
+    if (!cursor || batch.length === 0) break;
   }
 
-  return all;
+  const from = new Date(`${dateFrom}T00:00:00Z`);
+  const to = new Date(`${dateTo}T23:59:59Z`);
+
+  return all
+    .filter((t) => {
+      const created = new Date(t.timeCreated);
+      return created >= from && created <= to;
+    })
+    .map(normalize)
+    .filter(Boolean);
 }
 
 export async function getMerchantHistory() {

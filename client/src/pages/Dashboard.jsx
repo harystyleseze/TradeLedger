@@ -1,9 +1,22 @@
 import { useEffect, useState } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { useParams, useLocation, useNavigate, Link } from "react-router-dom";
+import AppNav from "../components/AppNav.jsx";
 import ScoreCard from "../components/ScoreCard.jsx";
 import AdvanceOffer from "../components/AdvanceOffer.jsx";
 import RepaymentChart from "../components/RepaymentChart.jsx";
 import BuyerLedger from "../components/BuyerLedger.jsx";
+
+function Skeleton() {
+  return (
+    <div className="max-w-5xl mx-auto px-4 md:px-6 py-8 space-y-6 animate-pulse">
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="h-56 bg-white border border-rule rounded-2xl" />
+        <div className="h-56 bg-white border border-rule rounded-2xl" />
+      </div>
+      <div className="h-72 bg-white border border-rule rounded-2xl" />
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const { merchantId } = useParams();
@@ -12,8 +25,8 @@ export default function Dashboard() {
   const [data, setData] = useState(location.state ?? null);
   const [advance, setAdvance] = useState(null);
   const [buyers, setBuyers] = useState([]);
+  const [merchantName, setMerchantName] = useState(null);
   const [applying, setApplying] = useState(false);
-  const [consentUrl, setConsentUrl] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -21,7 +34,7 @@ export default function Dashboard() {
       fetch(`/merchants/${merchantId}`)
         .then((r) => r.json())
         .then(setData)
-        .catch(() => navigate("/"));
+        .catch(() => navigate("/onboard"));
     }
   }, [merchantId]);
 
@@ -29,6 +42,7 @@ export default function Dashboard() {
     fetch(`/merchants/${merchantId}`)
       .then((r) => r.json())
       .then((d) => {
+        if (d.name) setMerchantName(d.name);
         if (d.advances?.[0]) setAdvance(d.advances[0]);
         if (d.buyerAccounts) {
           // Shape from GET /merchants/:id includes payments nested under each buyerAccount
@@ -63,10 +77,13 @@ export default function Dashboard() {
       });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
-      // Navigate to styled consent page instead of showing raw URL
-      navigate(
-        `/consent?advanceId=${result.advanceId}&consentUrl=${encodeURIComponent(result.consentUrl)}`
-      );
+      // Navigate to styled consent page instead of showing raw URL.
+      // consentUrl is absent on sandbox (mandates API unavailable) — the
+      // consent page then offers direct activation instead.
+      const consentParam = result.consentUrl
+        ? `&consentUrl=${encodeURIComponent(result.consentUrl)}`
+        : "";
+      navigate(`/consent?advanceId=${result.advanceId}${consentParam}`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -74,14 +91,17 @@ export default function Dashboard() {
     }
   }
 
-  if (!data) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <p className="text-gray-400">Loading...</p>
-    </div>
-  );
+  if (!data) {
+    return (
+      <div className="min-h-screen bg-paper">
+        <AppNav />
+        <Skeleton />
+      </div>
+    );
+  }
 
-  const score = data.score;
-  const scoreColor = score >= 70 ? "text-green-600" : score >= 40 ? "text-amber-500" : "text-red-500";
+  const score = data.score ?? data.scores?.[0]?.score ?? 0;
+  const scoreColor = score >= 70 ? "text-leaf" : score >= 40 ? "text-amber-500" : "text-red-500";
   const ringColor = score >= 70 ? "border-green-500" : score >= 40 ? "border-amber-400" : "border-red-400";
   const breakdown = data.breakdown ?? data.scores?.[0]?.breakdown;
 
@@ -93,44 +113,52 @@ export default function Dashboard() {
   ].filter(({ key }) => breakdown[key] !== undefined) : [];
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8">
-      <div className="max-w-3xl mx-auto space-y-6">
+    <div className="min-h-screen bg-paper">
+      <AppNav
+        right={
+          <>
+            {merchantName && (
+              <span className="text-gray-500 hidden sm:block">{merchantName}</span>
+            )}
+            <Link to="/admin" className="text-gray-400 hover:text-ink">
+              Lender portal →
+            </Link>
+          </>
+        }
+      />
 
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-green-700">TradeLedger</h1>
-          <a href="/admin" className="text-sm text-gray-400 hover:text-gray-600">Admin →</a>
+      <div className="max-w-5xl mx-auto px-4 md:px-6 py-8 space-y-6">
+        {/* Score + Offer/Advance side by side on desktop */}
+        <div className="grid md:grid-cols-2 gap-6 items-start">
+          <ScoreCard score={score} breakdown={breakdown} scoreColor={scoreColor} ringColor={ringColor} />
+
+          {advance ? (
+            <RepaymentChart advance={advance} />
+          ) : data.advanceOffer ? (
+            <AdvanceOffer
+              offer={data.advanceOffer}
+              onApply={applyForAdvance}
+              applying={applying}
+              error={error}
+            />
+          ) : (
+            <div className="bg-white border border-rule rounded-2xl p-6">
+              <h3 className="font-display font-semibold text-ink mb-2">No advance offer yet</h3>
+              <p className="text-gray-500 text-sm leading-relaxed">
+                {data.reason === "insufficient_history"
+                  ? "Not enough transaction history yet. Keep selling on Nomba and check back in 30 days — the score builds itself."
+                  : data.reason === "insufficient_days"
+                  ? "You need at least 7 active trading days in your history to score. Keep transacting and check back soon."
+                  : "Your score is below the 40-point minimum for an advance. Adding regular buyers to your ledger below is the fastest way to raise it."}
+              </p>
+            </div>
+          )}
         </div>
-
-        {/* Score Card */}
-        <ScoreCard score={score} breakdown={breakdown} scoreColor={scoreColor} ringColor={ringColor} />
-
-        {/* Advance Offer or Active Advance */}
-        {advance ? (
-          <RepaymentChart advance={advance} />
-        ) : data.advanceOffer ? (
-          <AdvanceOffer
-            offer={data.advanceOffer}
-            onApply={applyForAdvance}
-            applying={applying}
-            error={error}
-          />
-        ) : (
-          <div className="bg-white border border-gray-100 rounded-2xl p-6">
-            <p className="text-gray-500 text-sm">
-              {data.reason === "insufficient_history"
-                ? "Not enough transaction history yet. Keep using Nomba and check back in 30 days."
-                : data.reason === "insufficient_days"
-                ? "Need at least 7 active trading days to score."
-                : "Score is below the 40-point minimum for an advance."}
-            </p>
-          </div>
-        )}
 
         {/* Score breakdown */}
         {breakdown && (
-          <div className="bg-white border border-gray-100 rounded-2xl p-6">
-            <h3 className="font-semibold mb-4">Score Breakdown</h3>
+          <div className="bg-white border border-rule rounded-2xl p-6">
+            <h3 className="font-display font-semibold text-ink mb-4">Score breakdown</h3>
             <div className="space-y-3">
               {[
                 { label: "Revenue Level", key: "revenueScore", max: 30 },
@@ -145,11 +173,11 @@ export default function Dashboard() {
                   <div key={key}>
                     <div className="flex justify-between text-sm mb-1">
                       <span className="text-gray-600">{label}</span>
-                      <span className="font-medium">{val}/{max}</span>
+                      <span className="font-medium tnum">{val}/{max}</span>
                     </div>
                     <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-green-500 rounded-full transition-all"
+                        className="h-full bg-leaf rounded-full transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -160,7 +188,7 @@ export default function Dashboard() {
               {dvaDimensions.length > 0 && (
                 <>
                   <div className="pt-1 pb-0.5 border-t border-gray-50">
-                    <p className="text-xs text-green-600 font-medium">+ Buyer Payment Intelligence</p>
+                    <p className="text-xs text-leaf font-medium">+ Buyer Payment Intelligence</p>
                   </div>
                   {dvaDimensions.map(({ label, key, max, penalty }) => {
                     const val = breakdown[key] ?? 0;
@@ -171,7 +199,7 @@ export default function Dashboard() {
                       <div key={key}>
                         <div className="flex justify-between text-sm mb-1">
                           <span className="text-gray-600">{label}</span>
-                          <span className={`font-medium ${val < 0 ? "text-red-500" : "text-green-600"}`}>
+                          <span className={`font-medium tnum ${val < 0 ? "text-red-500" : "text-leaf"}`}>
                             {val > 0 ? `+${val}` : val}{penalty ? "" : `/${max}`}
                           </span>
                         </div>
@@ -199,7 +227,6 @@ export default function Dashboard() {
 
         {/* Buyer Ledger — shown for all merchants to encourage DVA adoption */}
         <BuyerLedger merchantId={merchantId} initialBuyers={buyers} />
-
       </div>
     </div>
   );
